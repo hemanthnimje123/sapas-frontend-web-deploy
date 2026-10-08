@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAPAS</title>
+  <style>
+    :root{
+      --purple-900:#202a66;
+      --purple-700:#6737ea;
+      --purple-600:#7d46ff;
+      --purple-500:#8e62ff;
+      --surface:#ffffff;
+      --surface-soft:rgba(255,255,255,.96);
+      --border:#ece6fb;
+      --text-soft:#7f86aa;
+      --shadow:0 14px 34px rgba(72,48,146,.10);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:#f8f7fc;
+      overflow:hidden;
+      color:var(--purple-900);
+    }
+    .scene{
+      position:relative;
+      width:100vw;
+      height:100vh;
+      overflow:hidden;
+      background:#f8f7fc;
+      opacity:1;
+      transition:opacity .22s ease;
+    }
+
+    .scene.hide{
+      opacity:0;
+      pointer-events:none;
+    }
+    .page-bg{
+      position:absolute;
+      inset:-10px;
+      background:url("sapas_approved_loader_bg.jpg") center/cover no-repeat;
+      transform-origin:center center;
+      animation:none;
+      will-change:auto;
+    }
+    @keyframes bgDrift{
+      from{transform:scale(1.005) translate3d(0,0,0)}
+      to{transform:scale(1.018) translate3d(-4px,-3px,0)}
+    }
+
+    /* This clean stage intentionally hides the old loader area baked into the background */
+    .clean-stage{
+      position:absolute;
+      left:0;
+      bottom:0;
+      width:min(64vw, 980px);
+      height:min(43vh, 390px);
+      background:linear-gradient(180deg, rgba(255,255,255,.985) 0%, rgba(255,255,255,.965) 100%);
+      border-top-right-radius:42px;
+      box-shadow:0 -12px 28px rgba(80,54,154,.07);
+      z-index:1;
+    }
+    .clean-stage::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      backdrop-filter: blur(1px);
+      border-top-right-radius:42px;
+    }
+
+    .loader-card{
+      position:absolute;
+      left:56px;
+      bottom:40px;
+      width:min(740px, calc(64vw - 100px));
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:26px;
+      box-shadow:var(--shadow);
+      padding:24px 28px 20px;
+      z-index:2;
+      animation:cardIn .55s cubic-bezier(.2,.8,.2,1) both;
+    }
+    @keyframes cardIn{
+      from{opacity:0;transform:translateY(16px) scale(.985)}
+      to{opacity:1;transform:translateY(0) scale(1)}
+    }
+
+    .topline{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      margin-bottom:12px;
+    }
+    .brand-pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:7px 12px;
+      border-radius:999px;
+      background:#f5f0ff;
+      color:var(--purple-700);
+      font-size:12px;
+      font-weight:800;
+      letter-spacing:.03em;
+      text-transform:uppercase;
+      margin-bottom:12px;
+    }
+    .brand-dot{
+      width:8px;height:8px;border-radius:50%;background:var(--purple-700);
+      box-shadow:0 0 0 5px rgba(103,55,234,.10);
+    }
+    .title{
+      margin:0;
+      font-size:clamp(28px,2vw,36px);
+      line-height:1.08;
+      font-weight:900;
+      letter-spacing:-.03em;
+      color:var(--purple-900);
+    }
+    .subtitle{
+      margin:8px 0 0;
+      font-size:14px;
+      line-height:1.45;
+      color:var(--text-soft);
+      font-weight:600;
+      max-width:460px;
+    }
+    .pct{
+      font-size:clamp(30px,2.2vw,38px);
+      font-weight:900;
+      color:var(--purple-700);
+      line-height:1;
+      min-width:72px;
+      text-align:right;
+      animation:pctGlow 1.6s ease-in-out infinite alternate;
+      font-variant-numeric:tabular-nums;
+    }
+    @keyframes pctGlow{
+      from{text-shadow:0 0 0 rgba(103,55,234,0)}
+      to{text-shadow:0 0 16px rgba(103,55,234,.18)}
+    }
+
+    .track{
+      width:100%;
+      height:16px;
+      border-radius:999px;
+      background:#eceaf6;
+      overflow:hidden;
+      position:relative;
+      box-shadow:inset 0 1px 2px rgba(35,22,79,.05);
+    }
+    .bar{
+      width:8%;
+      height:100%;
+      border-radius:999px;
+      background:linear-gradient(90deg, #5f3de5 0%, #6f37ea 48%, #9a60ff 100%);
+      position:relative;
+      transition:width .34s ease;
+    }
+    .bar::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(110deg, transparent 0%, rgba(255,255,255,.12) 28%, rgba(255,255,255,.42) 50%, rgba(255,255,255,.12) 72%, transparent 100%);
+      transform:translateX(-100%);
+      animation:shimmer 1.35s linear infinite;
+    }
+    @keyframes shimmer{
+      to{transform:translateX(100%)}
+    }
+
+    .steps{
+      margin-top:18px;
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:12px;
+    }
+    .step{
+      padding:14px 12px;
+      border-radius:18px;
+      border:1px solid var(--border);
+      background:#fcfbff;
+      display:flex;
+      align-items:flex-start;
+      gap:12px;
+      min-height:82px;
+    }
+    .step-icon{
+      flex:0 0 38px;
+      width:38px;height:38px;border-radius:50%;
+      display:grid;place-items:center;
+      background:#f3effc;
+      color:#8c67f2;
+      border:1px solid #e4dcf8;
+      font-size:18px;
+      transition:all .2s ease;
+    }
+    .step-copy{min-width:0}
+    .step-title{
+      font-size:14px;
+      font-weight:800;
+      line-height:1.22;
+      color:#26315e;
+      margin:0;
+    }
+    .step-sub{
+      margin:4px 0 0;
+      font-size:11.5px;
+      line-height:1.28;
+      color:#8a8fb0;
+      font-weight:600;
+    }
+    .step[data-state="done"] .step-icon{
+      background:#eaf8ef;
+      color:#1ea75a;
+      border-color:#bfe8cd;
+    }
+    .step[data-state="active"] .step-icon{
+      background:var(--purple-700);
+      color:#fff;
+      border-color:var(--purple-700);
+      box-shadow:0 10px 20px rgba(103,55,234,.20);
+      animation:activePulse 1.15s ease-in-out infinite;
+    }
+    @keyframes activePulse{
+      0%,100%{transform:translateY(0) scale(1)}
+      50%{transform:translateY(-2px) scale(1.04)}
+    }
+
+    .footnote{
+      margin-top:16px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      padding-top:14px;
+      border-top:1px solid #f0ebfb;
+      color:#7f86aa;
+      font-size:12.5px;
+      font-weight:600;
+    }
+    .footnote strong{color:#435083}
+    .error{
+      display:none;
+      margin-top:14px;
+      padding:12px 14px;
+      border-radius:14px;
+      background:#fff2f3;
+      border:1px solid #ffd4d9;
+      color:#b42339;
+      font-size:13px;
+      line-height:1.35;
+      font-weight:700;
+    }
+
+    @media (max-width:1200px){
+      .clean-stage{width:72vw;height:min(44vh, 390px)}
+      .loader-card{width:min(700px, calc(72vw - 84px));left:36px;bottom:26px}
+    }
+    @media (max-width:920px){
+      .clean-stage{width:100%;height:auto;min-height:360px;border-top-right-radius:26px}
+      .loader-card{left:18px;right:18px;width:auto;bottom:18px;padding:18px}
+      .topline{align-items:flex-end}
+      .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .footnote{flex-direction:column;align-items:flex-start}
+    }
+    @media (max-width:620px){
+      .steps{grid-template-columns:1fr}
+      .title{font-size:24px}
+      .pct{font-size:24px}
+      .clean-stage{min-height:430px}
+      .brand-pill{margin-bottom:8px}
+    }
+    @media (prefers-reduced-motion: reduce){
+      .page-bg,.loader-card,.pct,.bar::after,.step[data-state="active"] .step-icon{animation:none !important;transition:none !important}
+    }
+  </style>
+</head>
+<body>
+  <div class="scene" id="sapas-loader">
+    <div class="page-bg"></div>
+    <div class="clean-stage" aria-hidden="true"></div>
+
+    <section class="loader-card" aria-live="polite">
+      <div class="brand-pill"><span class="brand-dot"></span> SAPAS Startup</div>
+
+      <div class="topline">
+        <div>
+          <h2 class="title" id="loader-msg">Initializing system...</h2>
+          <p class="subtitle">Preparing secure attendance services and loading your workspace.</p>
+        </div>
+        <div class="pct" id="loader-pct">8%</div>
+      </div>
+
+      <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8">
+        <div class="bar" id="loader-bar"></div>
+      </div>
+
+      <div class="steps">
+        <div class="step" id="step-0" data-state="active">
+          <div class="step-icon">✓</div>
+          <div class="step-copy">
+            <p class="step-title">Initializing system</p>
+            <p class="step-sub">Startup checks</p>
+          </div>
+        </div>
+
+        <div class="step" id="step-1" data-state="pending">
+          <div class="step-icon">⌁</div>
+          <div class="step-copy">
+            <p class="step-title">Starting application</p>
+            <p class="step-sub">Loading services</p>
+          </div>
+        </div>
+
+        <div class="step" id="step-2" data-state="pending">
+          <div class="step-icon">☁</div>
+          <div class="step-copy">
+            <p class="step-title">Loading modules</p>
+            <p class="step-sub">Preparing engine</p>
+          </div>
+        </div>
+
+        <div class="step" id="step-3" data-state="pending">
+          <div class="step-icon">▣</div>
+          <div class="step-copy">
+            <p class="step-title">Rendering first screen</p>
+            <p class="step-sub">Building interface</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="footnote">
+        <div><strong>G H Raisoni College of Engineering</strong> · Smart Anti-Proxy Attendance System</div>
+        <div>Secure startup in progress</div>
+      </div>
+
+      <div class="error" id="loader-error">SAPAS could not start. Please check the browser console for details.</div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const loader = document.getElementById('sapas-loader');
+      let current = 8;
+      let completed = false;
+
+      function setSteps(activeIndex) {
+        for (let i = 0; i < 4; i += 1) {
+          const el = document.getElementById('step-' + i);
+          if (!el) continue;
+          if (i < activeIndex) el.setAttribute('data-state', 'done');
+          else if (i === activeIndex) el.setAttribute('data-state', 'active');
+          else el.setAttribute('data-state', 'pending');
+        }
+      }
+
+      function update(percent, message, activeIndex) {
+        const next = Math.max(current, Math.min(100, Math.round(Number(percent) || 0)));
+        current = next;
+
+        const bar = document.getElementById('loader-bar');
+        const pct = document.getElementById('loader-pct');
+        const msg = document.getElementById('loader-msg');
+        const track = document.querySelector('.track');
+
+        if (bar) bar.style.width = next + '%';
+        if (pct) pct.textContent = next + '%';
+        if (msg && message) msg.textContent = message;
+        if (track) track.setAttribute('aria-valuenow', String(next));
+        if (Number.isInteger(activeIndex)) setSteps(activeIndex);
+      }
+
+      function complete() {
+        if (completed) return;
+        completed = true;
+        update(100, 'SAPAS is ready', 4);
+
+        // SAPAS_WEB_STARTUP_FAST_RECONCILE_V2
+        // flutter-first-frame is the source of truth: reveal Flutter immediately.
+        if (loader && loader.parentNode) {
+          loader.parentNode.removeChild(loader);
+        }
+      }
+
+      function loaderFail(error) {
+        const errorBox = document.getElementById('loader-error');
+        const message = error instanceof Error
+          ? error.message
+          : String(error || 'SAPAS could not start.');
+
+        if (errorBox) {
+          errorBox.style.display = 'block';
+          errorBox.textContent = 'SAPAS could not start. ' + message;
+        }
+
+        const msg = document.getElementById('loader-msg');
+        if (msg) msg.textContent = 'Unable to start SAPAS';
+        console.error('[SAPAS Loader]', error);
+      }
+
+      window.SAPASLoading = {
+        update,
+        complete,
+        fail: loaderFail,
+      };
+
+      window.addEventListener(
+        'flutter-first-frame',
+        () => complete(),
+        { once: true }
+      );
+
+      update(8, 'Initializing system...', 0);
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
